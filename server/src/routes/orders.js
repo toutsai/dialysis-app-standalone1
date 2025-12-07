@@ -238,6 +238,87 @@ router.get('/history', authenticate, (req, res) => {
 })
 
 /**
+ * POST /api/orders/history/batch
+ * 批次取得多位病人的透析醫囑歷史
+ * 用於解決 N+1 查詢問題
+ */
+router.post('/history/batch', authenticate, (req, res) => {
+  try {
+    const { patientIds, effectiveDateBefore } = req.body
+
+    if (!patientIds || !Array.isArray(patientIds) || patientIds.length === 0) {
+      return res.status(400).json({
+        error: true,
+        message: '請提供病人 ID 陣列'
+      })
+    }
+
+    // 限制單次查詢數量避免過載
+    if (patientIds.length > 100) {
+      return res.status(400).json({
+        error: true,
+        message: '單次查詢最多 100 位病人'
+      })
+    }
+
+    const db = getDatabase()
+    const results = {}
+
+    // 為每位病人取得最新的有效醫囑
+    const placeholders = patientIds.map(() => '?').join(',')
+
+    // 使用 window function 取得每位病人最新的一筆醫囑
+    let query = `
+      SELECT * FROM (
+        SELECT *,
+          ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY created_at DESC) as rn
+        FROM dialysis_orders_history
+        WHERE patient_id IN (${placeholders})
+    `
+    const params = [...patientIds]
+
+    if (effectiveDateBefore) {
+      query += ` AND json_extract(orders, '$.effectiveDate') <= ?`
+      params.push(effectiveDateBefore)
+    }
+
+    query += `) WHERE rn = 1`
+
+    const history = db.prepare(query).all(...params)
+    db.close()
+
+    // 將結果轉換為以 patientId 為 key 的物件
+    history.forEach(h => {
+      results[h.patient_id] = {
+        id: h.id,
+        patientId: h.patient_id,
+        patientName: h.patient_name,
+        operationType: h.operation_type,
+        orders: JSON.parse(h.orders || '{}'),
+        createdAt: h.created_at,
+        updatedAt: h.updated_at
+      }
+    })
+
+    // 對於沒有醫囑的病人，返回空物件
+    patientIds.forEach(patientId => {
+      if (!results[patientId]) {
+        results[patientId] = null
+      }
+    })
+
+    res.json(results)
+
+  } catch (error) {
+    console.error('批次取得醫囑歷史錯誤:', error)
+    res.status(500).json({
+      error: true,
+      message: '批次取得醫囑歷史失敗'
+    })
+  }
+})
+
+/**
  * POST /api/orders/history
  * 新增透析醫囑記錄
  */
