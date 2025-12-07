@@ -21,7 +21,10 @@ CREATE TABLE IF NOT EXISTS users (
     is_active INTEGER DEFAULT 1,
     created_at TEXT DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT DEFAULT (datetime('now', 'localtime')),
-    last_login TEXT
+    last_login TEXT,
+    -- 登入失敗鎖定相關欄位 (B級資安合規)
+    failed_login_count INTEGER DEFAULT 0,
+    locked_until TEXT DEFAULT NULL
 );
 
 -- ========================================

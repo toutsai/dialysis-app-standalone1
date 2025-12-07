@@ -214,6 +214,16 @@ export function runMigrations() {
     if (addColumnIfNotExists(db, 'physicians', 'default_consultation_schedules', "TEXT DEFAULT '[]'")) migrationsApplied++
 
     // ========================================
+    // Users 表格遷移 (B級資安合規 - 登入失敗鎖定)
+    // ========================================
+    const usersExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").get()
+    if (usersExists) {
+      console.log('📋 檢查 users 表格 (登入鎖定)...')
+      if (addColumnIfNotExists(db, 'users', 'failed_login_count', "INTEGER DEFAULT 0")) migrationsApplied++
+      if (addColumnIfNotExists(db, 'users', 'locked_until', "TEXT DEFAULT NULL")) migrationsApplied++
+    }
+
+    // ========================================
     // lab_alert_analyses 表格遷移
     // ========================================
     const labAlertAnalysesExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='lab_alert_analyses'").get()

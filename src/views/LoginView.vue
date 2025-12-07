@@ -3,6 +3,12 @@
   <div class="login-container">
     <div class="login-box">
       <h1 class="login-title">部北透析管理平台</h1>
+      <!-- Session Timeout 提示訊息 -->
+      <div v-if="isSessionTimeout" class="timeout-notice">
+        <span class="timeout-icon">⏰</span>
+        <p>由於長時間未操作，已自動登出。請重新登入。</p>
+      </div>
+
       <form @submit.prevent="handleLogin" class="login-form">
         <div class="form-group">
           <label for="username">帳號</label>
@@ -59,8 +65,8 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 
 const username = ref('')
@@ -70,7 +76,21 @@ const isLoading = ref(false)
 const isPasswordVisible = ref(false)
 
 const router = useRouter()
+const route = useRoute()
 const { login } = useAuth()
+
+// 檢查是否因 Session Timeout 被登出
+const isSessionTimeout = computed(() => route.query.reason === 'timeout')
+
+// 登入後清除 timeout 參數
+onMounted(() => {
+  if (route.query.reason === 'timeout') {
+    // 3 秒後清除 URL 參數
+    setTimeout(() => {
+      router.replace({ name: 'Login' })
+    }, 5000)
+  }
+})
 
 const togglePasswordVisibility = () => {
   isPasswordVisible.value = !isPasswordVisible.value
@@ -134,6 +154,42 @@ async function handleLogin() {
   color: #333;
   font-weight: 600;
   font-size: 1.8rem;
+}
+
+/* Session Timeout 提示樣式 */
+.timeout-notice {
+  background-color: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.timeout-icon {
+  font-size: 1.5rem;
+}
+
+.timeout-notice p {
+  margin: 0;
+  color: #856404;
+  font-weight: 500;
+  text-align: left;
+  line-height: 1.4;
 }
 
 .login-form {
