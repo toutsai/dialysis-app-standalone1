@@ -1,7 +1,0 @@
-{
-  "projects": {
-    "default": "develop",
-    "develop": "my-dialysis-app-develop",
-    "production": "dialysis-schedule-cd36c"
-  }
-}
