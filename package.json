@@ -4,7 +4,7 @@
   "description": "透析系統 - 單機版",
   "private": true,
   "type": "module",
-  "main": "electron/main.js",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite --mode standalone",
     "build": "vite build --mode standalone",
