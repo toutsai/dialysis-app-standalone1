@@ -182,3 +182,6 @@ my-dialysis-app-develop-key.json
 # Custom credentials
 gdrive-credentials.json
 *.db
+
+# Electron build output
+release/
