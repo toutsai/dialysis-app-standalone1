@@ -1427,16 +1427,31 @@ async function loadDataForDay(date) {
   targetDate.setHours(0, 0, 0, 0)
   try {
     const isPastDate = targetDate < today
-    if (!isPastDate) {
-      await patientStore.fetchPatientsIfNeeded()
-    }
-    let scheduleRecord
+
+    // 優化：使用 Promise.all 並行發送獨立的 API 請求
+    let scheduleRecord, teamsData
+
     if (isPastDate) {
-      scheduleRecord = await fetchArchivedSchedule(dateStr)
+      // 過去日期：所有請求可以完全並行
+      const [archived, teams] = await Promise.all([
+        fetchArchivedSchedule(dateStr),
+        fetchTeamsByDate(dateStr),
+        fetchRecentRecords(), // 不需要結果，但需要執行
+      ])
+      scheduleRecord = archived
+      teamsData = teams
     } else {
-      scheduleRecord = await fetchLiveSchedule(dateStr)
+      // 當日或未來：先獲取病人資料，其餘請求並行
+      await patientStore.fetchPatientsIfNeeded()
+      const [live, teams] = await Promise.all([
+        fetchLiveSchedule(dateStr),
+        fetchTeamsByDate(dateStr),
+        fetchRecentRecords(), // 不需要結果，但需要執行
+      ])
+      scheduleRecord = live
+      teamsData = teams
     }
-    const [teamsData] = await Promise.all([fetchTeamsByDate(dateStr), fetchRecentRecords()])
+
     Object.assign(currentRecord, {
       id: scheduleRecord.id || null,
       date: dateStr,

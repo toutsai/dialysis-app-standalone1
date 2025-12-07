@@ -1647,7 +1647,7 @@ async function loadData(date) {
     Object.assign(currentRecord, scheduleRecord)
     currentTeamsRecord.value = teamsData || { id: null, date: dateStr, teams: {}, names: {} }
 
-    // 5. 為當天排班上的病人，獲取其有效的透析醫囑
+    // 5. 為當天排班上的病人，批次獲取其有效的透析醫囑 (優化 N+1 問題)
     const patientIdsInSchedule = [
       ...new Set(
         Object.values(currentRecord.schedule)
@@ -1657,14 +1657,33 @@ async function loadData(date) {
     ]
 
     if (patientIdsInSchedule.length > 0) {
-      const ordersPromises = patientIdsInSchedule.map(async (patientId) => {
-        const orders = await getEffectiveOrdersForDate(patientId, date)
-        const patientInStore = patientMap.value.get(patientId)
-        if (patientInStore) {
-          patientInStore.dialysisOrders = orders
+      try {
+        // 使用批次 API 一次取得所有病人的醫囑，而非逐一請求
+        const batchResults = await ordersApi.fetchHistoryBatch({
+          patientIds: patientIdsInSchedule,
+          effectiveDateBefore: dateStr,
+        })
+
+        // 將批次結果分配到各病人
+        for (const patientId of patientIdsInSchedule) {
+          const patientInStore = patientMap.value.get(patientId)
+          if (patientInStore) {
+            const orderData = batchResults[patientId]
+            patientInStore.dialysisOrders = orderData?.orders || {}
+          }
         }
-      })
-      await Promise.all(ordersPromises)
+      } catch (error) {
+        console.error('批次獲取醫囑失敗:', error)
+        // 降級為逐一獲取
+        const ordersPromises = patientIdsInSchedule.map(async (patientId) => {
+          const orders = await getEffectiveOrdersForDate(patientId, date)
+          const patientInStore = patientMap.value.get(patientId)
+          if (patientInStore) {
+            patientInStore.dialysisOrders = orders
+          }
+        })
+        await Promise.all(ordersPromises)
+      }
     }
 
     // 6. 將分組資訊 (teams) 合併到排班資料 (schedule) 中，以便 UI 顯示

@@ -663,6 +663,23 @@ export const ordersApi = {
   },
 
   /**
+   * 批次取得多位病人的透析醫囑歷史
+   * 用於解決 N+1 查詢問題，一次取得多位病人的最新醫囑
+   * @param patientIds - 病人 ID 陣列
+   * @param effectiveDateBefore - 可選，篩選生效日期
+   * @returns 以 patientId 為 key 的醫囑物件
+   */
+  async fetchHistoryBatch(params: {
+    patientIds: string[]
+    effectiveDateBefore?: string
+  }) {
+    return apiRequest<Record<string, any | null>>('/orders/history/batch', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    })
+  },
+
+  /**
    * 取得透析醫囑歷史 (DialysisOrderModal 用)
    */
   async getDialysisOrderHistory(patientId: string) {
