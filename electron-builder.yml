@@ -1,0 +1,63 @@
+appId: com.dialysis.standalone
+productName: 透析排程管理系統
+copyright: Copyright © 2024
+
+directories:
+  output: release
+  buildResources: electron
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - server/src/**/*
+  - server/data/.gitkeep
+  - server/package.json
+  - "!server/node_modules"
+  - "!**/node_modules/.cache"
+
+extraResources:
+  - from: server
+    to: server
+    filter:
+      - "**/*"
+      - "!node_modules/**/*"
+
+asar: false
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: electron/icon.ico
+  artifactName: "${productName}-${version}-Setup.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  installerIcon: electron/icon.ico
+  uninstallerIcon: electron/icon.ico
+  installerHeaderIcon: electron/icon.ico
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 透析排程管理系統
+  license: LICENSE.txt
+
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  icon: electron/icon.icns
+  category: public.app-category.medical
+
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  icon: electron/icon.png
+  category: Office
+
+publish: null
