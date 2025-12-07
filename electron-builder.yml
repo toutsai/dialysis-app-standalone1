@@ -29,19 +29,14 @@ win:
     - target: nsis
       arch:
         - x64
-  icon: electron/icon.ico
   artifactName: "${productName}-${version}-Setup.${ext}"
 
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-  installerIcon: electron/icon.ico
-  uninstallerIcon: electron/icon.ico
-  installerHeaderIcon: electron/icon.ico
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: 透析排程管理系統
-  license: LICENSE.txt
 
 mac:
   target:
