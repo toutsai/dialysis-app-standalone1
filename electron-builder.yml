@@ -55,4 +55,9 @@ linux:
   icon: electron/icon.png
   category: Office
 
-publish: null
+# 自動更新配置 - 使用 generic provider 支援本地/網路更新
+# 更新檔案可以放在本地網路共享資料夾或 HTTP 伺服器
+publish:
+  - provider: generic
+    url: "file:///C:/Updates/dialysis-app"  # 預設本地更新路徑 (可在 app-update.yml 覆寫)
+    channel: latest

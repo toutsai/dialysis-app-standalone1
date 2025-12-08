@@ -7,6 +7,32 @@ import { generateToken, authenticate, isAdmin, logAudit } from '../middleware/au
 
 const router = Router()
 
+// 登入鎖定設定 (B級資安合規)
+const LOGIN_LOCKOUT_CONFIG = {
+  MAX_ATTEMPTS: 5,          // 最大失敗次數
+  LOCKOUT_MINUTES: 30,      // 鎖定時間 (分鐘)
+}
+
+/**
+ * 檢查帳號是否被鎖定
+ */
+function isAccountLocked(user) {
+  if (!user.locked_until) return false
+  const lockUntil = new Date(user.locked_until)
+  return lockUntil > new Date()
+}
+
+/**
+ * 取得剩餘鎖定時間 (分鐘)
+ */
+function getRemainingLockMinutes(user) {
+  if (!user.locked_until) return 0
+  const lockUntil = new Date(user.locked_until)
+  const now = new Date()
+  const diffMs = lockUntil - now
+  return Math.ceil(diffMs / (1000 * 60))
+}
+
 /**
  * POST /api/auth/login
  * 使用者登入
@@ -24,7 +50,7 @@ router.post('/login', async (req, res) => {
 
     const db = getDatabase()
 
-    // 查詢使用者
+    // 查詢使用者 (包含登入嘗試資訊)
     const user = db.prepare(`
       SELECT * FROM users WHERE username = ? AND is_active = 1
     `).get(username)
@@ -38,21 +64,86 @@ router.post('/login', async (req, res) => {
       })
     }
 
+    // 檢查帳號是否被鎖定
+    if (isAccountLocked(user)) {
+      const remainingMinutes = getRemainingLockMinutes(user)
+      db.close()
+      await logAudit('LOGIN_BLOCKED', user.id, user.name, 'users', user.id, {
+        reason: '帳號已鎖定',
+        remainingMinutes,
+        lockedUntil: user.locked_until
+      }, false)
+      return res.status(423).json({
+        error: true,
+        message: `帳號已被鎖定，請於 ${remainingMinutes} 分鐘後再試`,
+        locked: true,
+        remainingMinutes
+      })
+    }
+
     // 驗證密碼
     const isValidPassword = bcrypt.compareSync(password, user.password_hash)
 
     if (!isValidPassword) {
-      db.close()
-      await logAudit('LOGIN_FAILED', user.id, user.name, 'users', user.id, { reason: '密碼錯誤' }, false)
-      return res.status(401).json({
-        error: true,
-        message: '使用者名稱或密碼錯誤'
-      })
+      // 增加失敗次數
+      const newFailedCount = (user.failed_login_count || 0) + 1
+
+      // 判斷是否要鎖定帳號
+      if (newFailedCount >= LOGIN_LOCKOUT_CONFIG.MAX_ATTEMPTS) {
+        const lockUntil = new Date()
+        lockUntil.setMinutes(lockUntil.getMinutes() + LOGIN_LOCKOUT_CONFIG.LOCKOUT_MINUTES)
+        const lockUntilStr = lockUntil.toISOString().slice(0, 19).replace('T', ' ')
+
+        db.prepare(`
+          UPDATE users
+          SET failed_login_count = ?, locked_until = ?, updated_at = datetime('now', 'localtime')
+          WHERE id = ?
+        `).run(newFailedCount, lockUntilStr, user.id)
+
+        db.close()
+        await logAudit('ACCOUNT_LOCKED', user.id, user.name, 'users', user.id, {
+          reason: '登入失敗次數過多',
+          failedCount: newFailedCount,
+          lockedUntil: lockUntilStr
+        }, false)
+
+        return res.status(423).json({
+          error: true,
+          message: `登入失敗次數過多，帳號已被鎖定 ${LOGIN_LOCKOUT_CONFIG.LOCKOUT_MINUTES} 分鐘`,
+          locked: true,
+          remainingMinutes: LOGIN_LOCKOUT_CONFIG.LOCKOUT_MINUTES
+        })
+      } else {
+        // 只增加失敗次數
+        db.prepare(`
+          UPDATE users
+          SET failed_login_count = ?, updated_at = datetime('now', 'localtime')
+          WHERE id = ?
+        `).run(newFailedCount, user.id)
+
+        db.close()
+        const remainingAttempts = LOGIN_LOCKOUT_CONFIG.MAX_ATTEMPTS - newFailedCount
+        await logAudit('LOGIN_FAILED', user.id, user.name, 'users', user.id, {
+          reason: '密碼錯誤',
+          failedCount: newFailedCount,
+          remainingAttempts
+        }, false)
+
+        return res.status(401).json({
+          error: true,
+          message: `使用者名稱或密碼錯誤 (剩餘 ${remainingAttempts} 次嘗試機會)`,
+          remainingAttempts
+        })
+      }
     }
 
-    // 更新最後登入時間
+    // 登入成功：重置失敗次數和鎖定狀態
     db.prepare(`
-      UPDATE users SET last_login = datetime('now', 'localtime'), updated_at = datetime('now', 'localtime')
+      UPDATE users
+      SET last_login = datetime('now', 'localtime'),
+          failed_login_count = 0,
+          locked_until = NULL,
+          updated_at = datetime('now', 'localtime')
       WHERE id = ?
     `).run(user.id)
 

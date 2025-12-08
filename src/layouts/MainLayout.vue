@@ -269,6 +269,26 @@
       :memos="memosForDialog"
       @close="isMemoDialogVisible = false"
     />
+
+    <!-- Session Timeout 警告對話框 (B級資安合規) -->
+    <Teleport to="body">
+      <div v-if="sessionTimeoutWarning" class="session-timeout-overlay">
+        <div class="session-timeout-modal">
+          <div class="session-timeout-icon">⏰</div>
+          <h3 class="session-timeout-title">即將自動登出</h3>
+          <p class="session-timeout-message">
+            由於長時間未操作，系統將於
+            <strong>{{ formattedRemainingTime }}</strong>
+            後自動登出。
+          </p>
+          <p class="session-timeout-hint">移動滑鼠或按任意鍵可延長登入時間</p>
+          <div class="session-timeout-actions">
+            <button @click="handleExtendSession" class="btn-extend">繼續使用</button>
+            <button @click="handleLogout" class="btn-logout-now">立即登出</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -294,7 +314,33 @@ const router = useRouter()
 const route = useRoute()
 
 // ✨ 修改：解構所有角色旗標，包含新增的 isViewer，但主要邏輯依賴 currentUser
-const { currentUser, logout, isAdmin, isEditor, isContributor, isViewer } = useAuth()
+// ✨ 新增：Session Timeout 相關狀態 (B級資安合規)
+const {
+  currentUser,
+  logout,
+  isAdmin,
+  isEditor,
+  isContributor,
+  isViewer,
+  sessionTimeoutWarning,
+  sessionRemainingSeconds,
+  extendSession,
+} = useAuth()
+
+// Session Timeout 顯示格式化
+const formattedRemainingTime = computed(() => {
+  const seconds = sessionRemainingSeconds.value
+  const minutes = Math.floor(seconds / 60)
+  const remainingSeconds = seconds % 60
+  if (minutes > 0) {
+    return `${minutes} 分 ${remainingSeconds} 秒`
+  }
+  return `${remainingSeconds} 秒`
+})
+
+function handleExtendSession() {
+  extendSession()
+}
 
 const { notifications, startListening, stopListening } = useRealtimeNotifications()
 
@@ -973,5 +1019,127 @@ onUnmounted(() => {
   .sidebar {
     width: 260px;
   }
+}
+
+/* Session Timeout 警告對話框樣式 (B級資安合規) */
+.session-timeout-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.session-timeout-modal {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.session-timeout-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.session-timeout-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #dc3545;
+  margin: 0 0 1rem 0;
+}
+
+.session-timeout-message {
+  font-size: 1rem;
+  color: #333;
+  margin: 0 0 0.5rem 0;
+  line-height: 1.6;
+}
+
+.session-timeout-message strong {
+  color: #dc3545;
+  font-size: 1.2rem;
+}
+
+.session-timeout-hint {
+  font-size: 0.85rem;
+  color: #666;
+  margin: 0 0 1.5rem 0;
+}
+
+.session-timeout-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.session-timeout-actions button {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.btn-extend {
+  background-color: #28a745;
+  color: white;
+}
+
+.btn-extend:hover {
+  background-color: #218838;
+  transform: translateY(-2px);
+}
+
+.btn-logout-now {
+  background-color: #6c757d;
+  color: white;
+}
+
+.btn-logout-now:hover {
+  background-color: #545b62;
 }
 </style>
