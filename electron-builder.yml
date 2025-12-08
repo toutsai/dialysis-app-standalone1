@@ -20,7 +20,6 @@ extraResources:
     to: server
     filter:
       - "**/*"
-      - "!node_modules/**/*"
 
 asar: false
 

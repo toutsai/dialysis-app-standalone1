@@ -114,16 +114,21 @@ function startServer() {
       reject(err)
     })
 
-    serverProcess.on('exit', (code) => {
+    serverProcess.on('exit', (code, signal) => {
+      console.log(`[Server] 伺服器結束，代碼: ${code}, 信號: ${signal}`)
       if (code !== 0 && code !== null) {
         console.error(`伺服器異常退出，代碼: ${code}`)
+        // 如果伺服器在啟動階段就退出，立即拒絕
+        if (attempts === 0) {
+          reject(new Error(`伺服器啟動失敗，退出代碼: ${code}`))
+        }
       }
     })
 
     // 等待伺服器啟動 - 使用健康檢查
     const http = require('http')
     let attempts = 0
-    const maxAttempts = 30 // 最多等待 30 秒
+    const maxAttempts = 60 // 最多等待 60 秒 (首次啟動可能需要較長時間初始化資料庫)
 
     const checkServer = () => {
       attempts++
