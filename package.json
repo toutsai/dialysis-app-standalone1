@@ -16,7 +16,7 @@
     "standalone": "npm-run-all --parallel server:start dev",
     "electron:dev": "electron .",
     "server:install": "cd server && npm install --omit=dev",
-    "server:rebuild": "npx electron-rebuild -f -w better-sqlite3 -m server",
+    "server:rebuild": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npx electron-rebuild -f -w better-sqlite3 -m server",
     "electron:build": "npm run build && npm run server:install && npm run server:rebuild && electron-builder",
     "electron:build:win": "npm run build && npm run server:install && npm run server:rebuild && electron-builder --win",
     "dist": "npm run build && npm run server:install && npm run server:rebuild && electron-builder --win"
