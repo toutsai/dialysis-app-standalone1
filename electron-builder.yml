@@ -12,7 +12,6 @@ files:
   - server/src/**/*
   - server/data/.gitkeep
   - server/package.json
-  - "!server/node_modules"
   - "!**/node_modules/.cache"
 
 extraResources:
