@@ -12,14 +12,16 @@ files:
   - server/src/**/*
   - server/data/.gitkeep
   - server/package.json
-  - server/node_modules/**/* # 我們自己手動包入處理過的 node_modules
+  - server/node_modules/**/*
   - '!**/node_modules/.cache'
   - '!**/.git'
+  # 注意：不用特別加 root 的 node_modules，electron-builder 預設會處理根目錄的 dependencies
 
-# 新增這一行：禁止 electron-builder 自動重建依賴，避免覆蓋我們手動 rebuild 的成果
-npmRebuild: false
+# 刪除這行 (或設為 true)，讓它自動幫你編譯根目錄的 better-sqlite3
+# npmRebuild: false
+npmRebuild: true
 
-asar: false
+asar: false # 建議保持 false，避免資料庫路徑被壓縮包影響
 
 win:
   target:
