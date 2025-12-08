@@ -12,14 +12,12 @@
     "lint": "eslint . --fix",
     "format": "prettier --write src/",
     "server:start": "cd server && npm start",
-    "server:init": "cd server && npm install && npm run init-db",
-    "server:install": "cd server && npm install --omit=dev",
-    "server:rebuild": "npx @electron/rebuild -f -w better-sqlite3 --module-dir=./server",
+    "server:init": "cd server && npm run init-db",
     "standalone": "npm-run-all --parallel server:start dev",
     "electron:dev": "electron .",
-    "electron:build": "npm run build && npm run server:install && npm run server:rebuild && electron-builder",
-    "electron:build:win": "npm run build && npm run server:install && npm run server:rebuild && electron-builder --win",
-    "dist": "npm run build && npm run server:install && npm run server:rebuild && electron-builder --win"
+    "electron:build": "npm run build && electron-builder",
+    "electron:build:win": "npm run build && electron-builder --win",
+    "dist": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.19",
@@ -30,7 +28,7 @@
     "@vueup/vue-quill": "^1.2.0",
     "@vueuse/core": "^13.9.0",
     "axios": "^1.11.0",
-    "better-sqlite3": "^12.5.0",
+    "better-sqlite3": "^9.4.3",
     "dompurify": "^3.3.0",
     "electron-updater": "^6.1.7",
     "html2canvas": "^1.4.1",
@@ -38,7 +36,14 @@
     "pinia": "^3.0.3",
     "vue": "^3.5.13",
     "vue-router": "^4.5.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "node-cron": "^4.2.1",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "@electron/rebuild": "^3.6.0",
