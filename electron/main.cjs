@@ -48,10 +48,13 @@ if (!isDev) {
 }
 
 // 取得資源路徑
-// 打包後所有檔案都在 app 目錄下，所以不管開發或生產環境
-// 都使用相對於 electron/main.cjs 的路徑
 function getResourcePath(...segments) {
-  return path.join(__dirname, '..', ...segments)
+  if (isDev) {
+    // 開發模式：相對於 electron/main.cjs
+    return path.join(__dirname, '..', ...segments)
+  }
+  // 打包後：使用 app.getAppPath() 取得 app 目錄
+  return path.join(app.getAppPath(), ...segments)
 }
 
 // 取得使用者資料路徑（用於存放資料庫）
