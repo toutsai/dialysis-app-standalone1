@@ -25,10 +25,10 @@ asar: false
 
 win:
   target:
-    - target: nsis
+    - target: portable
       arch:
         - x64
-  artifactName: "${productName}-${version}-Setup.${ext}"
+  artifactName: "${productName}-${version}-免安裝版.${ext}"
 
 nsis:
   oneClick: false
