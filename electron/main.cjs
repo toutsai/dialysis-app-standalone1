@@ -78,6 +78,14 @@ function startServer() {
     console.log('啟動伺服器...', serverPath)
     console.log('資料目錄:', dataDir)
 
+    // 檢查伺服器檔案是否存在
+    if (!fs.existsSync(serverPath)) {
+      const error = new Error(`找不到伺服器檔案: ${serverPath}`)
+      console.error(error.message)
+      reject(error)
+      return
+    }
+
     // 設定環境變數
     const env = {
       ...process.env,
@@ -106,10 +114,50 @@ function startServer() {
       reject(err)
     })
 
-    // 等待伺服器啟動
-    setTimeout(() => {
-      resolve()
-    }, 2000)
+    serverProcess.on('exit', (code) => {
+      if (code !== 0 && code !== null) {
+        console.error(`伺服器異常退出，代碼: ${code}`)
+      }
+    })
+
+    // 等待伺服器啟動 - 使用健康檢查
+    const http = require('http')
+    let attempts = 0
+    const maxAttempts = 30 // 最多等待 30 秒
+
+    const checkServer = () => {
+      attempts++
+      console.log(`[Server] 檢查伺服器狀態... (${attempts}/${maxAttempts})`)
+
+      const req = http.get('http://localhost:3000/api/system/health', (res) => {
+        if (res.statusCode === 200) {
+          console.log('[Server] 伺服器已就緒')
+          resolve()
+        } else {
+          retryOrFail()
+        }
+      })
+
+      req.on('error', () => {
+        retryOrFail()
+      })
+
+      req.setTimeout(1000, () => {
+        req.destroy()
+        retryOrFail()
+      })
+    }
+
+    const retryOrFail = () => {
+      if (attempts >= maxAttempts) {
+        reject(new Error('伺服器啟動逾時'))
+      } else {
+        setTimeout(checkServer, 1000)
+      }
+    }
+
+    // 給伺服器一點時間初始化後再開始檢查
+    setTimeout(checkServer, 2000)
   })
 }
 
@@ -348,15 +396,57 @@ function createWindow() {
     show: false // 先隱藏，載入完成後再顯示
   })
 
+  // 處理載入失敗
+  mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
+    console.error(`頁面載入失敗: ${errorDescription} (${errorCode}) - ${validatedURL}`)
+
+    // 顯示錯誤頁面
+    mainWindow.loadURL(`data:text/html;charset=utf-8,
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>載入失敗</title>
+        <style>
+          body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f5f5f5; }
+          .error-box { text-align: center; padding: 40px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+          h1 { color: #e74c3c; }
+          p { color: #666; }
+          button { margin-top: 20px; padding: 12px 24px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+          button:hover { background: #2980b9; }
+          .details { margin-top: 20px; padding: 15px; background: #f8f8f8; border-radius: 6px; text-align: left; font-size: 12px; color: #888; }
+        </style>
+      </head>
+      <body>
+        <div class="error-box">
+          <h1>⚠️ 載入失敗</h1>
+          <p>無法連線到本地伺服器</p>
+          <p>請稍後再試，或重新啟動應用程式</p>
+          <button onclick="location.reload()">重新載入</button>
+          <div class="details">
+            <strong>錯誤代碼:</strong> ${errorCode}<br>
+            <strong>錯誤訊息:</strong> ${errorDescription}<br>
+            <strong>網址:</strong> ${validatedURL}
+          </div>
+        </div>
+      </body>
+      </html>
+    `)
+  })
+
   // 載入應用程式
-  if (isDev) {
-    // 開發模式：載入 Vite 開發伺服器
-    mainWindow.loadURL('http://localhost:5173')
-    mainWindow.webContents.openDevTools()
-  } else {
-    // 生產模式：載入本地伺服器
-    mainWindow.loadURL('http://localhost:3000')
+  const loadApp = () => {
+    if (isDev) {
+      // 開發模式：載入 Vite 開發伺服器
+      mainWindow.loadURL('http://localhost:5173')
+      mainWindow.webContents.openDevTools()
+    } else {
+      // 生產模式：載入本地伺服器
+      mainWindow.loadURL('http://localhost:3000')
+    }
   }
+
+  loadApp()
 
   // 視窗準備好後顯示
   mainWindow.once('ready-to-show', () => {
@@ -423,6 +513,12 @@ function createWindow() {
           label: '全螢幕',
           accelerator: 'F11',
           click: () => mainWindow.setFullScreen(!mainWindow.isFullScreen())
+        },
+        { type: 'separator' },
+        {
+          label: '開發者工具',
+          accelerator: 'F12',
+          click: () => mainWindow.webContents.toggleDevTools()
         }
       ]
     },

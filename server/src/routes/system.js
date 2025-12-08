@@ -7,6 +7,21 @@ import { authenticate, isAdmin, isEditor, isContributor, logAudit } from '../mid
 const router = Router()
 
 // ========================================
+// 健康檢查 API (用於 Electron 啟動檢測)
+// ========================================
+
+/**
+ * GET /api/system/health
+ * 健康檢查端點 (不需要認證)
+ */
+router.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString()
+  })
+})
+
+// ========================================
 // 任務 API
 // ========================================
 
