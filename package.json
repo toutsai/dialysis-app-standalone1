@@ -13,6 +13,8 @@
     "format": "prettier --write src/",
     "server:start": "cd server && npm start",
     "server:init": "cd server && npm install && npm run init-db",
+    "server:install": "cd server && npm install --omit=dev",
+    "server:rebuild": "npx @electron/rebuild -f -w better-sqlite3 -m server",
     "standalone": "npm-run-all --parallel server:start dev",
     "electron:dev": "electron .",
     "server:install": "cd server && npm install --omit=dev",
