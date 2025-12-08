@@ -12,14 +12,16 @@ files:
   - server/src/**/*
   - server/data/.gitkeep
   - server/package.json
-  - server/node_modules/**/*
+  # - server/node_modules/**/* <-- 這行其實可以拿掉，因為 server 裡已經沒有 dependencies 了
   - '!**/node_modules/.cache'
   - '!**/.git'
-  # 注意：不用特別加 root 的 node_modules，electron-builder 預設會處理根目錄的 dependencies
+  - node_modules/**/* # <--- 【新增這行】將根目錄的依賴 (包含 better-sqlite3) 打包進去
 
-# 刪除這行 (或設為 true)，讓它自動幫你編譯根目錄的 better-sqlite3
-# npmRebuild: false
-npmRebuild: true
+# 【新增這段】強制解壓縮 better-sqlite3，避免原生模組在壓縮檔內無法執行
+asarUnpack:
+  - '**/node_modules/better-sqlite3'
+
+npmRebuild: true # 確保這行是 true，讓它幫你重新編譯成 Electron 版本
 
 asar: false # 建議保持 false，避免資料庫路徑被壓縮包影響
 
