@@ -8,7 +8,9 @@ import { runMigrations } from './migrate.js'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-const DB_PATH = join(__dirname, '../../data/dialysis.db')
+// 優先使用環境變數 DB_PATH（Electron 打包後會傳入）
+// 開發時使用相對路徑
+const DB_PATH = process.env.DB_PATH || join(__dirname, '../../data/dialysis.db')
 
 export function initDatabase() {
   console.log('🔧 正在初始化資料庫...')

@@ -81,7 +81,11 @@ app.get('/api/health', (req, res) => {
 // 靜態檔案服務 (前端)
 // ========================================
 
-const staticPath = join(__dirname, '../../dist')
+// 判斷靜態檔案路徑
+// - Electron 打包後：透過環境變數 STATIC_PATH 傳入
+// - 開發模式：使用相對路徑 ../../dist
+const staticPath = process.env.STATIC_PATH || join(__dirname, '../../dist')
+console.log(`📂 靜態檔案路徑: ${staticPath}`)
 app.use(express.static(staticPath))
 
 // SPA 路由支援 - 所有未匹配的路由返回 index.html
