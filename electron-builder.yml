@@ -26,6 +26,7 @@ win:
     - target: nsis
       arch:
         - x64
+  icon: electron/icon.ico
   artifactName: "${productName}-${version}-Setup.${ext}"
 
 nsis:
