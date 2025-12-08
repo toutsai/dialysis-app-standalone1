@@ -23,8 +23,8 @@ if (!isDev) {
     autoUpdater = require('electron-updater').autoUpdater
 
     // 配置自動更新
-    autoUpdater.autoDownload = false  // 不自動下載，讓使用者確認
-    autoUpdater.autoInstallOnAppQuit = true  // 退出時自動安裝
+    autoUpdater.autoDownload = false // 不自動下載，讓使用者確認
+    autoUpdater.autoInstallOnAppQuit = true // 退出時自動安裝
 
     // 設定更新來源 (可從設定檔覆寫)
     const updateConfigPath = path.join(app.getPath('userData'), 'update-config.json')
@@ -34,7 +34,7 @@ if (!isDev) {
         if (config.updateUrl) {
           autoUpdater.setFeedURL({
             provider: 'generic',
-            url: config.updateUrl
+            url: config.updateUrl,
           })
           console.log('[AutoUpdater] 使用自訂更新來源:', config.updateUrl)
         }
@@ -99,7 +99,7 @@ function startServer() {
       NODE_ENV: 'production',
       DB_PATH: path.join(dataDir, 'dialysis.db'),
       STATIC_PATH: staticPath,
-      PORT: '3000'
+      PORT: '3000',
     }
 
     // 使用 utilityProcess.fork 啟動伺服器（使用 Electron 內建的 Node.js）
@@ -107,7 +107,7 @@ function startServer() {
     serverProcess = utilityProcess.fork(serverPath, [], {
       env,
       cwd: getResourcePath('server'),
-      stdio: 'pipe'
+      stdio: 'pipe',
     })
 
     serverProcess.stdout.on('data', (data) => {
@@ -142,7 +142,16 @@ function startServer() {
       attempts++
       console.log(`[Server] 檢查伺服器狀態... (${attempts}/${maxAttempts})`)
 
-      const req = http.get('http://localhost:3000/api/system/health', (res) => {
+      // 修改這裡：使用 127.0.0.1 並設定 agent: false (不使用代理)
+      const options = {
+        hostname: '127.0.0.1',
+        port: 3000,
+        path: '/api/system/health',
+        method: 'GET',
+        agent: false, // 重要：禁用代理連線池
+      }
+
+      const req = http.request(options, (res) => {
         if (res.statusCode === 200) {
           console.log('[Server] 伺服器已就緒')
           resolve()
@@ -151,7 +160,9 @@ function startServer() {
         }
       })
 
-      req.on('error', () => {
+      req.on('error', (err) => {
+        // 可以印出錯誤原因方便除錯
+        console.log(`[Server Check Error] ${err.message}`)
         retryOrFail()
       })
 
@@ -159,6 +170,8 @@ function startServer() {
         req.destroy()
         retryOrFail()
       })
+
+      req.end() // 記得要結束請求
     }
 
     const retryOrFail = () => {
@@ -199,18 +212,20 @@ function setupAutoUpdater() {
 
   autoUpdater.on('update-available', (info) => {
     console.log('[AutoUpdater] 發現新版本:', info.version)
-    dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      title: '發現新版本',
-      message: `發現新版本 ${info.version}`,
-      detail: `目前版本: ${app.getVersion()}\n新版本: ${info.version}\n\n是否要下載並安裝更新？`,
-      buttons: ['立即更新', '稍後提醒'],
-      defaultId: 0
-    }).then(({ response }) => {
-      if (response === 0) {
-        autoUpdater.downloadUpdate()
-      }
-    })
+    dialog
+      .showMessageBox(mainWindow, {
+        type: 'info',
+        title: '發現新版本',
+        message: `發現新版本 ${info.version}`,
+        detail: `目前版本: ${app.getVersion()}\n新版本: ${info.version}\n\n是否要下載並安裝更新？`,
+        buttons: ['立即更新', '稍後提醒'],
+        defaultId: 0,
+      })
+      .then(({ response }) => {
+        if (response === 0) {
+          autoUpdater.downloadUpdate()
+        }
+      })
   })
 
   autoUpdater.on('update-not-available', (info) => {
@@ -237,18 +252,20 @@ function setupAutoUpdater() {
       mainWindow.setTitle('透析排程管理系統')
     }
 
-    dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      title: '更新已準備就緒',
-      message: '更新已下載完成',
-      detail: `新版本 ${info.version} 已下載完成。\n\n是否立即重新啟動以套用更新？`,
-      buttons: ['立即重啟', '稍後重啟'],
-      defaultId: 0
-    }).then(({ response }) => {
-      if (response === 0) {
-        autoUpdater.quitAndInstall(false, true)
-      }
-    })
+    dialog
+      .showMessageBox(mainWindow, {
+        type: 'info',
+        title: '更新已準備就緒',
+        message: '更新已下載完成',
+        detail: `新版本 ${info.version} 已下載完成。\n\n是否立即重新啟動以套用更新？`,
+        buttons: ['立即重啟', '稍後重啟'],
+        defaultId: 0,
+      })
+      .then(({ response }) => {
+        if (response === 0) {
+          autoUpdater.quitAndInstall(false, true)
+        }
+      })
   })
 }
 
@@ -263,14 +280,14 @@ function checkForUpdates(showNoUpdateDialog = false) {
         type: 'info',
         title: '開發模式',
         message: '開發模式不支援自動更新',
-        detail: '請在打包後的應用程式中使用此功能。'
+        detail: '請在打包後的應用程式中使用此功能。',
       })
     } else {
       dialog.showMessageBox(mainWindow, {
         type: 'warning',
         title: '無法檢查更新',
         message: '自動更新功能未正確載入',
-        detail: '請檢查 electron-updater 是否已正確安裝。'
+        detail: '請檢查 electron-updater 是否已正確安裝。',
       })
     }
     return
@@ -283,7 +300,7 @@ function checkForUpdates(showNoUpdateDialog = false) {
         type: 'info',
         title: '已是最新版本',
         message: '目前已是最新版本',
-        detail: `目前版本: ${app.getVersion()}`
+        detail: `目前版本: ${app.getVersion()}`,
       })
     })
 
@@ -292,12 +309,12 @@ function checkForUpdates(showNoUpdateDialog = false) {
         type: 'error',
         title: '檢查更新失敗',
         message: '無法檢查更新',
-        detail: `錯誤: ${err.message}\n\n請檢查更新來源設定是否正確。`
+        detail: `錯誤: ${err.message}\n\n請檢查更新來源設定是否正確。`,
       })
     })
   }
 
-  autoUpdater.checkForUpdates().catch(err => {
+  autoUpdater.checkForUpdates().catch((err) => {
     console.error('[AutoUpdater] 檢查更新失敗:', err)
   })
 }
@@ -326,7 +343,7 @@ async function configureUpdateSource() {
     message: '請選擇更新來源類型',
     detail: currentUrl ? `目前設定: ${currentUrl}` : '尚未設定更新來源',
     buttons: ['本地資料夾', '網路路徑 (HTTP)', '取消'],
-    defaultId: 0
+    defaultId: 0,
   })
 
   if (response === 2) return // 取消
@@ -338,7 +355,7 @@ async function configureUpdateSource() {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: '選擇更新檔案資料夾',
       properties: ['openDirectory'],
-      message: '請選擇放置更新檔案的資料夾 (包含 latest.yml 和安裝檔)'
+      message: '請選擇放置更新檔案的資料夾 (包含 latest.yml 和安裝檔)',
     })
 
     if (!result.canceled && result.filePaths.length > 0) {
@@ -351,8 +368,9 @@ async function configureUpdateSource() {
       type: 'question',
       title: '輸入更新伺服器網址',
       message: '請輸入更新伺服器的 HTTP 網址',
-      detail: '例如: http://192.168.1.100/updates\n或: http://your-server.com/dialysis-updates\n\n請確保該路徑包含 latest.yml 和安裝檔案。',
-      buttons: ['確定 (使用剪貼簿)', '取消']
+      detail:
+        '例如: http://192.168.1.100/updates\n或: http://your-server.com/dialysis-updates\n\n請確保該路徑包含 latest.yml 和安裝檔案。',
+      buttons: ['確定 (使用剪貼簿)', '取消'],
     })
 
     if (inputResponse === 0) {
@@ -365,7 +383,7 @@ async function configureUpdateSource() {
           type: 'warning',
           title: '無效的網址',
           message: '請輸入有效的 HTTP/HTTPS 網址',
-          detail: '請先將網址複製到剪貼簿，然後再次嘗試。'
+          detail: '請先將網址複製到剪貼簿，然後再次嘗試。',
         })
         return
       }
@@ -380,7 +398,7 @@ async function configureUpdateSource() {
     if (autoUpdater) {
       autoUpdater.setFeedURL({
         provider: 'generic',
-        url: newUrl
+        url: newUrl,
       })
     }
 
@@ -388,7 +406,7 @@ async function configureUpdateSource() {
       type: 'info',
       title: '設定已儲存',
       message: '更新來源已設定完成',
-      detail: `新的更新來源: ${newUrl}\n\n您可以點選「檢查更新」來測試設定。`
+      detail: `新的更新來源: ${newUrl}\n\n您可以點選「檢查更新」來測試設定。`,
     })
   }
 }
@@ -404,9 +422,9 @@ function createWindow() {
     icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
     },
-    show: false // 先隱藏，載入完成後再顯示
+    show: false, // 先隱藏，載入完成後再顯示
   })
 
   // 處理載入失敗
@@ -482,20 +500,20 @@ function createWindow() {
         {
           label: '重新整理',
           accelerator: 'CmdOrCtrl+R',
-          click: () => mainWindow.reload()
+          click: () => mainWindow.reload(),
         },
         { type: 'separator' },
         {
           label: '開啟資料目錄',
-          click: () => shell.openPath(getUserDataPath())
+          click: () => shell.openPath(getUserDataPath()),
         },
         { type: 'separator' },
         {
           label: '結束',
           accelerator: 'CmdOrCtrl+Q',
-          click: () => app.quit()
-        }
-      ]
+          click: () => app.quit(),
+        },
+      ],
     },
     {
       label: '檢視',
@@ -506,7 +524,7 @@ function createWindow() {
           click: () => {
             const zoomLevel = mainWindow.webContents.getZoomLevel()
             mainWindow.webContents.setZoomLevel(zoomLevel + 0.5)
-          }
+          },
         },
         {
           label: '縮小',
@@ -514,37 +532,37 @@ function createWindow() {
           click: () => {
             const zoomLevel = mainWindow.webContents.getZoomLevel()
             mainWindow.webContents.setZoomLevel(zoomLevel - 0.5)
-          }
+          },
         },
         {
           label: '重設縮放',
           accelerator: 'CmdOrCtrl+0',
-          click: () => mainWindow.webContents.setZoomLevel(0)
+          click: () => mainWindow.webContents.setZoomLevel(0),
         },
         { type: 'separator' },
         {
           label: '全螢幕',
           accelerator: 'F11',
-          click: () => mainWindow.setFullScreen(!mainWindow.isFullScreen())
+          click: () => mainWindow.setFullScreen(!mainWindow.isFullScreen()),
         },
         { type: 'separator' },
         {
           label: '開發者工具',
           accelerator: 'F12',
-          click: () => mainWindow.webContents.toggleDevTools()
-        }
-      ]
+          click: () => mainWindow.webContents.toggleDevTools(),
+        },
+      ],
     },
     {
       label: '說明',
       submenu: [
         {
           label: '檢查更新',
-          click: () => checkForUpdates(true)
+          click: () => checkForUpdates(true),
         },
         {
           label: '設定更新來源',
-          click: () => configureUpdateSource()
+          click: () => configureUpdateSource(),
         },
         { type: 'separator' },
         {
@@ -555,12 +573,12 @@ function createWindow() {
               type: 'info',
               title: '關於',
               message: '透析排程管理系統',
-              detail: `版本: ${version}\n\n單機版透析排程管理系統\n\n資料目錄: ${getUserDataPath()}`
+              detail: `版本: ${version}\n\n單機版透析排程管理系統\n\n資料目錄: ${getUserDataPath()}`,
             })
-          }
-        }
-      ]
-    }
+          },
+        },
+      ],
+    },
   ]
 
   const menu = Menu.buildFromTemplate(menuTemplate)
