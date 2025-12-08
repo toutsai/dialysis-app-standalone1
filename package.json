@@ -17,7 +17,7 @@
     "electron:dev": "electron .",
     "electron:build": "npm run build && electron-builder",
     "electron:build:win": "npm run build && electron-builder --win",
-    "dist": "npm run build && cd server && npm install --omit=dev && cd .. && electron-builder --win"
+    "dist": "npm run build && cd server && npm install --omit=dev && cd .. && npx electron-rebuild -f -w better-sqlite3 -m server && electron-builder --win"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.19",
@@ -37,6 +37,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@electron/rebuild": "^3.6.0",
     "@eslint/js": "^9.22.0",
     "@faker-js/faker": "^9.9.0",
     "@types/node": "^20.17.10",
