@@ -4,9 +4,9 @@
  * 包含自動更新功能
  */
 
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron')
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, utilityProcess } = require('electron')
 const path = require('path')
-const { spawn, fork } = require('child_process')
+const { spawn } = require('child_process')
 const fs = require('fs')
 
 // 保持對視窗的引用，避免被垃圾回收
@@ -99,11 +99,12 @@ function startServer() {
       PORT: '3000'
     }
 
-    // 使用 fork 啟動伺服器
-    serverProcess = fork(serverPath, [], {
+    // 使用 utilityProcess.fork 啟動伺服器（使用 Electron 內建的 Node.js）
+    // 這樣可以避免 better-sqlite3 版本不匹配的問題
+    serverProcess = utilityProcess.fork(serverPath, [], {
       env,
       cwd: getResourcePath('server'),
-      stdio: ['pipe', 'pipe', 'pipe', 'ipc']
+      stdio: 'pipe'
     })
 
     serverProcess.stdout.on('data', (data) => {
@@ -114,9 +115,8 @@ function startServer() {
       console.error(`[Server Error] ${data}`)
     })
 
-    serverProcess.on('error', (err) => {
-      console.error('伺服器啟動失敗:', err)
-      reject(err)
+    serverProcess.on('spawn', () => {
+      console.log('[Server] 子進程已啟動')
     })
 
     serverProcess.on('exit', (code, signal) => {
