@@ -48,11 +48,10 @@ if (!isDev) {
 }
 
 // 取得資源路徑
+// 打包後所有檔案都在 app 目錄下，所以不管開發或生產環境
+// 都使用相對於 electron/main.cjs 的路徑
 function getResourcePath(...segments) {
-  if (isDev) {
-    return path.join(__dirname, '..', ...segments)
-  }
-  return path.join(process.resourcesPath, ...segments)
+  return path.join(__dirname, '..', ...segments)
 }
 
 // 取得使用者資料路徑（用於存放資料庫）
@@ -87,10 +86,16 @@ function startServer() {
     }
 
     // 設定環境變數
+    // 打包後 dist 目錄在 app 目錄下（與 electron/main.cjs 同層）
+    const staticPath = isDev
+      ? path.join(__dirname, '..', 'dist')
+      : path.join(__dirname, '..', 'dist')
+
     const env = {
       ...process.env,
       NODE_ENV: 'production',
       DB_PATH: path.join(dataDir, 'dialysis.db'),
+      STATIC_PATH: staticPath,
       PORT: '3000'
     }
 

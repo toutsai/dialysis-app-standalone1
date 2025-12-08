@@ -12,13 +12,12 @@ files:
   - server/src/**/*
   - server/data/.gitkeep
   - server/package.json
+  - server/node_modules/**/*
   - "!**/node_modules/.cache"
+  - "!**/.git"
 
-extraResources:
-  - from: server
-    to: server
-    filter:
-      - "**/*"
+# 不使用 extraResources，所有檔案都放在 app 目錄下
+# 這樣 electron/main.cjs 和 server/、dist/ 的相對路徑保持一致
 
 asar: false
 

@@ -8,8 +8,10 @@ import { getDatabase } from '../db/init.js'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-const DB_PATH = join(__dirname, '../../data/dialysis.db')
-const BACKUP_DIR = join(__dirname, '../../backups')
+// 優先使用環境變數（Electron 打包後會傳入）
+const DB_PATH = process.env.DB_PATH || join(__dirname, '../../data/dialysis.db')
+// 備份目錄放在資料庫同目錄下的 backups 子目錄
+const BACKUP_DIR = process.env.BACKUP_DIR || join(dirname(DB_PATH), 'backups')
 
 // 備份保留數量
 const MAX_AUTO_BACKUPS = 30  // 自動備份保留 30 份

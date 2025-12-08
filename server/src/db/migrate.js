@@ -7,7 +7,8 @@ import { existsSync } from 'fs'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-const DB_PATH = join(__dirname, '../../data/dialysis.db')
+// 優先使用環境變數 DB_PATH（Electron 打包後會傳入）
+const DB_PATH = process.env.DB_PATH || join(__dirname, '../../data/dialysis.db')
 
 /**
  * 檢查表格是否存在某個欄位
